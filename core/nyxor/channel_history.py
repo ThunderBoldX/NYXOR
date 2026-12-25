@@ -5,15 +5,18 @@ from nyxor.storage import load_json, atomic_write_json
 
 
 class ChannelHistory:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, enabled=True):
         self.path = path
-        self.rows = load_json(path, {})
+        self.enabled = enabled
+        self.rows = load_json(path, {}) if enabled else {}
         if not isinstance(self.rows, dict):
             self.rows = {}
         self.active = ""
         self.balance = None
 
     def begin(self, channel, baseline=None):
+        if not self.enabled:
+            return
         login = str(channel.get("login") or "").casefold()
         if not login:
             return
@@ -34,7 +37,7 @@ class ChannelHistory:
         atomic_write_json(self.path, self.rows)
 
     def observe(self, login, balance):
-        if login.casefold() != self.active or not self.active:
+        if not self.enabled or login.casefold() != self.active or not self.active:
             return
         balance = max(0, int(balance))
         self.rows = load_json(self.path, {})

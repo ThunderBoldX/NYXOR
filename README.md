@@ -7,7 +7,7 @@ Choose your games and channels, track rewards, and let NYXOR work in the backgro
 
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-b6ebd5?style=flat-square&logo=android&logoColor=b6ebd5&labelColor=201c29)
 ![Windows 10/11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-b6ebd5?style=flat-square&labelColor=201c29)
-![Release 2.4.5](https://img.shields.io/badge/release-2.4.5-c3a6f5?style=flat-square&labelColor=201c29)
+![Release 2.4.8](https://img.shields.io/badge/release-2.4.8-c3a6f5?style=flat-square&labelColor=201c29)
 ![Ukrainian and English](https://img.shields.io/badge/languages-UK%20%2F%20EN-c3a6f5?style=flat-square&labelColor=201c29)
 [![MIT License](https://img.shields.io/badge/license-MIT-b6ebd5?style=flat-square&labelColor=201c29)](LICENSE)
 
@@ -15,7 +15,7 @@ Choose your games and channels, track rewards, and let NYXOR work in the backgro
 [Releases & APK](https://github.com/ThunderBoldX/NYXOR/releases) · [Install](#installation) · [Screenshots](#take-a-look) · [Android guide](android/README.md)
 
 
-**[Download Android 2.4.5](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.5)** · **[Download Windows 2.4.5](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.5)**
+**[Download Android 2.4.8](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.8)** · **[Download Windows 2.4.8](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.8)**
 
 </div>
 
@@ -23,7 +23,7 @@ Choose your games and channels, track rewards, and let NYXOR work in the backgro
 
 ### Windows preview
 
-The same style and farming engine in a desktop window, with sidebar navigation, system tray controls and optional startup after Windows login. Requires **Windows 10/11 x64** and **Google Chrome for Twitch login**. [Download the Windows 2.4.5 installer](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.5).
+The same style and farming engine in a desktop window, with sidebar navigation, system tray controls and optional startup after Windows login. Requires **Windows 10/11 x64** and **Google Chrome for Twitch login**. [Download the Windows 2.4.8 installer](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.8).
 
 The window opens maximized within the current display's work area. Startup can open only NYXOR or also start farming. Game search uses Twitch's public catalog, with matching artwork and live channels for points.
 
@@ -89,6 +89,12 @@ A dark palette, moon accents, rounded cards and smooth transitions. One place fo
 | 🔋 **Background operation** | A status notification with a stop action and optional startup after reboot. |
 | 🌍 **Two languages** | Ukrainian and English, switchable in Settings. |
 
+## New in 2.4.8
+
+- On Windows, choose **Settings → Performance → Switch to background mode**. Farming runs without a window or tray icon and resumes at Windows sign-in if startup is enabled. Background mode skips local activity, statistics, reward history and channel history.
+- In Task Manager, right-click a column header under **Processes** and enable **Command line**. Each worker shows the saved login at launch as `--account=@login`. Account cards in the app show the current PID.
+- **Android sign-in**. Twitch currently rejects new device code requests with `400 invalid client`. Keep your existing session and app data. [Track the issue](https://github.com/ThunderBoldX/NYXOR/issues/1).
+
 ## New in 2.4.4 — Android and Windows
 
 - Automatic saved Twitch access renewal on Windows without opening Chrome.
@@ -96,7 +102,7 @@ A dark palette, moon accents, rounded cards and smooth transitions. One place fo
 - Full live segment checks every 20 seconds, including in saving modes.
 - Improved Android screen-off farming and a warning when Twitch stops confirming minutes.
 
-Both installers are in the same [release Assets](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.5).
+Both installers are in the same [release Assets](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.8).
 
 ## New in Android 2.4.0
 
@@ -105,7 +111,7 @@ Both installers are in the same [release Assets](https://github.com/ThunderBoldX
 - Twitch reward images in active Drops and a claimed-reward inventory with a game filter.
 - Rounded animated mobile dropdowns and reduced screen polling in energy saver.
 
-[Download the Android 2.4.5 APK](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.5). Install it over the previous version without uninstalling; the signing certificate is unchanged.
+[Download the Android 2.4.8 APK](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.8). Install it over the previous version without uninstalling; the signing certificate is unchanged.
 
 [Account selection screenshot](docs/screenshots/en/accounts-selection.png) · [Android account guide](android/README.md)
 
@@ -153,7 +159,6 @@ Allow unrestricted battery use for NYXOR if your phone offers that option. Closi
 
 ## A few things to know
 
-- **2.4.4 is an Android and Windows preview.** Local builds and automated checks have passed; extended use, new features and behavior across different phones still need practical testing.
 - **Points history starts with version 2.2.** It records observed balance increases while watching. Spending between checks can affect the count.
 - **Rewards are not purchased automatically.** The catalog shows the current channel’s offerings; redemption happens on Twitch.
 - **Your data stays on your device.** The APK stores login data, lists and history in its private app directory. Keep tokens, cookies, logs and signing keys out of the repository.

@@ -24,11 +24,11 @@ function alive(pid){try{process.kill(pid,0);return true;}catch{return false;}}
  await delay(300);assert(!alive(ready.engine),'Graceful update left an orphan engine');checks.push('Update IPC exits the app and its backend');
 
  const fixture=path.join(testRoot,"install tests/NYXOR's app"),engineFolder=path.join(fixture,'resources/engine');
- fs.mkdirSync(fixture,{recursive:true});fs.cpSync(path.join(root,'desktop/engine/nyxor-engine'),engineFolder,{recursive:true});
- fs.copyFileSync(path.join(engineFolder,'nyxor-engine.exe'),path.join(engineFolder,'helper.exe'));
+ fs.mkdirSync(fixture,{recursive:true});fs.cpSync(path.join(root,'desktop/engine/NYXOR'),engineFolder,{recursive:true});
+ fs.copyFileSync(path.join(engineFolder,'NYXOR.exe'),path.join(engineFolder,'helper.exe'));
  fs.writeFileSync(path.join(fixture,'NYXOR.exe'),'');
  const helper=new Engine(path.join(engineFolder,'helper.exe'),[path.join(testRoot,'helper-data')]);
- const orphan=new Engine(path.join(engineFolder,'nyxor-engine.exe'),[path.join(testRoot,'orphan-data')]);
+ const orphan=new Engine(path.join(engineFolder,'NYXOR.exe'),[path.join(testRoot,'orphan-data')]);
  try{
   assert((await helper.request({action:'snapshot'})).ok);assert((await orphan.request({action:'snapshot'})).ok);
   const env={NYXOR_INSTALL_TARGET:fixture};

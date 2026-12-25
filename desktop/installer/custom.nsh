@@ -17,6 +17,27 @@
   ${EndIf}
 !macroend
 
+!macro NYXOR_REMOVE_START_SHORTCUT
+  InitPluginsDir
+  File /oname=$PLUGINSDIR\nyxor-processes.ps1 "${NYXOR_PROCESS_SCRIPT}"
+  System::Call 'kernel32::SetEnvironmentVariable(t "NYXOR_INSTALL_TARGET", t "$INSTDIR") i.r0'
+  System::Call 'kernel32::SetEnvironmentVariable(t "NYXOR_SHORTCUT_PATH", t "$SMPROGRAMS\NYXOR.lnk") i.r0'
+  nsExec::ExecToLog '"$PowerShellPath" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\nyxor-processes.ps1" -Mode Shortcut'
+  Pop $R0
+!macroend
+
+!macro customInstall
+  # Migrate the old shared Start shortcut to one the current user can manage.
+  !insertmacro NYXOR_REMOVE_START_SHORTCUT
+  StrCpy $launchLink "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+!macroend
+
+!macro customUnInstall
+  SetShellVarContext current
+  !insertmacro NYXOR_REMOVE_START_SHORTCUT
+  SetShellVarContext all
+!macroend
+
 !macro customCheckAppRunning
   InitPluginsDir
   File /oname=$PLUGINSDIR\nyxor-processes.ps1 "${NYXOR_PROCESS_SCRIPT}"

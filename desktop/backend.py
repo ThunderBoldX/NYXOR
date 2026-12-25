@@ -7,6 +7,9 @@ import os
 from pathlib import Path
 import shutil
 import sys
+import time
+
+from background_worker import BackgroundWorker, profile_lock
 
 CORE = Path(__file__).resolve().parents[1] / "core"
 if not getattr(sys, "frozen", False):
@@ -17,19 +20,27 @@ ACTIONS = {"snapshot", "check_connection", "start", "stop", "auth", "logout", "d
            "browser_begin", "browser_import", "browser_error", "browser_cancel", "browser_renewing"}
 
 
-def main():
+def run(root, background):
+    os.environ["NYXOR_PLATFORM"] = "desktop"
+    if background:
+        os.environ["NYXOR_BACKGROUND"] = "1"
+    resources = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else CORE / "nyxor"
+    shutil.copytree(resources / "locales", root / "locales", dirs_exist_ok=True)
+    from nyxor import android_runtime as runtime
+    runtime.initialize(str(root))
+
+    if background:
+        try:
+            return asyncio.run_coroutine_threadsafe(background.run(runtime), runtime._loop).result()
+        finally:
+            runtime._loop.call_soon_threadsafe(runtime._loop.stop)
+            runtime._thread.join(timeout=2)
+
     # Frozen Python does not inherit PYTHONUTF8 at interpreter startup.
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     output = sys.stdout
     sys.stdout = sys.stderr  # Worker diagnostics must never enter the protocol.
-    root = Path(sys.argv[1]).resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    resources = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else CORE / "nyxor"
-    shutil.copytree(resources / "locales", root / "locales", dirs_exist_ok=True)
-    os.environ["NYXOR_PLATFORM"] = "desktop"
-    from nyxor import android_runtime as runtime
-    runtime.initialize(str(root))
 
     async def shutdown():
         tasks = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
@@ -67,4 +78,14 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # The optional Task Manager label never selects the account or its storage.
+    args = sys.argv[1:]
+    if args and args[0].startswith("--account=@"):
+        args = args[1:]
+    root = Path(args[0]).resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    background = BackgroundWorker(*args[2:]) if args[1:2] == ["--background"] else None
+    deadline = time.monotonic() + 25
+    with profile_lock(root, lambda: time.monotonic() < deadline and (not background or background.enabled())) as acquired:
+        if acquired and (not background or background.enabled()):
+            sys.exit(run(root, background))

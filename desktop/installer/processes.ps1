@@ -1,4 +1,4 @@
-param([ValidateSet('Check', 'Close', 'Access')][string]$Mode = 'Check')
+param([ValidateSet('Check', 'Close', 'Access', 'Shortcut')][string]$Mode = 'Check')
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
@@ -7,6 +7,7 @@ function Select-NyxorProcesses {
     $base = [IO.Path]::GetFullPath($Root)
     $allowed = @(
         [IO.Path]::GetFullPath((Join-Path $base 'NYXOR.exe')),
+        [IO.Path]::GetFullPath((Join-Path $base 'resources/engine/NYXOR.exe')),
         [IO.Path]::GetFullPath((Join-Path $base 'resources/engine/nyxor-engine.exe'))
     )
     @($Processes | Where-Object {
@@ -23,6 +24,16 @@ try {
     $root = [Environment]::GetEnvironmentVariable('NYXOR_INSTALL_TARGET', 'Process')
     if ([string]::IsNullOrWhiteSpace($root)) { throw 'Missing installation directory' }
     $root = [IO.Path]::GetFullPath($root)
+    if ($Mode -eq 'Shortcut') {
+        $shortcut = [Environment]::GetEnvironmentVariable('NYXOR_SHORTCUT_PATH', 'Process')
+        if ($shortcut -and (Test-Path -LiteralPath $shortcut -PathType Leaf)) {
+            $target = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).TargetPath
+            if ([string]::Equals((Join-Path $root 'NYXOR.exe'), $target, [StringComparison]::OrdinalIgnoreCase)) {
+                Remove-Item -LiteralPath $shortcut
+            }
+        }
+        exit 0
+    }
     if ($Mode -eq 'Access') {
         # Check the selected directory, or its nearest existing parent for a
         # fresh install, before launching any old uninstaller. The random
@@ -45,11 +56,12 @@ try {
         }
     }
     $appFile = Join-Path $root 'NYXOR.exe'
-    $engineFile = Join-Path $root 'resources/engine/nyxor-engine.exe'
     $installerId = 0
     $null = [int]::TryParse([Environment]::GetEnvironmentVariable('NYXOR_INSTALLER_PID', 'Process'), [ref]$installerId)
     # A fresh install cannot have a process mapped from either executable.
-    if (!(Test-Path -LiteralPath $appFile) -and !(Test-Path -LiteralPath $engineFile)) {
+    if (!(Test-Path -LiteralPath $appFile) -and
+        !(Test-Path -LiteralPath (Join-Path $root 'resources/engine/NYXOR.exe')) -and
+        !(Test-Path -LiteralPath (Join-Path $root 'resources/engine/nyxor-engine.exe'))) {
         if ($Mode -eq 'Check') { exit 1 } else { exit 0 }
     }
     $matches = @(Select-NyxorProcesses -Processes @(Get-CimInstance Win32_Process) -Root $root -InstallerId $installerId)

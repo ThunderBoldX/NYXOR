@@ -7,7 +7,7 @@ Object.assign(text.uk,{
  lockHint:'Статус гри й каналу доступний при наведенні на значок у треї. Фарм працює із заблокованим екраном, поки ПК увімкнений і підключений до інтернету.',
  forceStopHint:'Вимкнений або приспаний комп’ютер не фармить. Звичайний режим запобігає автоматичному сну під час фарму, але дозволяє вимкнення екрана.',
  energyHint:'Менше мережевих перевірок, оновлень екрана та анімацій. У цьому режимі Windows може приспати ПК, що призупинить фарм. Вимкни його для безперервної роботи.',
- batterySettings:'Налаштування живлення Windows',notificationSettings:'Сповіщення Windows',nativeOnlyText:'Цей інтерфейс підключається до ядра, вбудованого у Windows-застосунок.',about:'NYXOR 2.4.5 · Windows',
+ batterySettings:'Налаштування живлення Windows',notificationSettings:'Сповіщення Windows',nativeOnlyText:'Цей інтерфейс підключається до ядра, вбудованого у Windows-застосунок.',about:'NYXOR 2.4.8 · Windows',
  net_offline:'Немає з’єднання. Перевір Wi-Fi або Ethernet.',net_dns:'Не вдалося знайти адресу Twitch. Перевір мережу, VPN та DNS.',net_tls:'Не вдалося перевірити з’єднання. Перевір час Windows та VPN.',net_connection:'Не вдалося підключитися до Twitch. Перевір мережу та доступ програми до інтернету.'
 });
 Object.assign(text.en,{
@@ -18,7 +18,7 @@ Object.assign(text.en,{
  lockHint:'Hover over the tray icon for the current game and channel. Farming continues with a locked screen while your PC is awake and online.',
  forceStopHint:'Farming pauses when the PC sleeps or shuts down. Normal mode prevents automatic sleep while farming, while allowing the display to turn off.',
  energyHint:'Fewer network checks, screen updates and animations. Windows may put your PC to sleep in this mode, pausing farming. Turn it off for continuous operation.',
- batterySettings:'Windows power settings',notificationSettings:'Windows notifications',nativeOnlyText:'This interface connects to the engine built into the Windows app.',about:'NYXOR 2.4.5 · Windows',
+ batterySettings:'Windows power settings',notificationSettings:'Windows notifications',nativeOnlyText:'This interface connects to the engine built into the Windows app.',about:'NYXOR 2.4.8 · Windows',
  net_offline:'No connection. Check Wi-Fi or Ethernet.',net_dns:'Could not resolve Twitch’s address. Check your network, VPN and DNS.',net_tls:'Could not verify the connection. Check the Windows clock and VPN.',net_connection:'Could not connect to Twitch. Check your network and internet access for NYXOR.'
 });
 Object.assign(text.uk,{
@@ -135,7 +135,7 @@ function accountsPage(){
  const selecting=accountSelection.size>0,disabled=busy||selecting?'disabled':'';
  return head('accounts')+`<p class="hint">${t('accountHint')}</p><button class="primary account-add" id="add-account" ${disabled}>${icon('plus')}${t('addAccount')}</button>${model.accounts?.length?`<p class="hint">${t('accountSelectHint')}</p><div class="history-toolbar">${selecting?`<span role="status">${t('selected')}: ${accountSelection.size}</span><button class="text-link" id="clear-account-selection" ${busy?'disabled':''}>${t('clearSelection')}</button><button class="secondary danger" id="delete-accounts" ${busy?'disabled':''}>${t('remove')}</button>`:`<button class="text-link" id="select-accounts">${t('selectAccounts')}</button>`}</div>`:`<p class="hint">${t('noAccounts')}</p>`}<div class="account-grid">${(model.accounts||[]).map(row=>{
   const selected=row.id===model.active_account_id,renewing=row.auth_status==='browser_renewing';
-  return `<article class="account-card ${selected?'selected':''} ${accountSelection.has(row.id)?'marked':''}" data-account-row="${e(row.id)}" tabindex="0" aria-label="${e(accountName(row))}"><div class="account-card-head"><div class="reward-icon">${icon('account')}</div><div class="row-main"><h2>${e(accountName(row))}</h2><p class="row-sub">${selected?t('selectedAccount'):t('chooseAccount')}</p></div><span class="status ${row.running?'running':'idle'}">${renewing?t('renewing'):t(row.running?'running':'stopped')}</span>${selecting?`<input type="checkbox" class="account-check" aria-label="${e(accountName(row))}" ${accountSelection.has(row.id)?'checked':''} ${busy?'disabled':''}>`:''}</div><p class="hint">${e([row.game,row.channel].filter(v=>v&&v!=='—').join(' · ')||t(row.authenticated?'ready':'notConnected'))}</p>${row.running?`<p class="positive">${t('points')}: ${e(row.points||'—')}</p>`:''}${(row.drops||[]).map(d=>`<p class="row-sub">${e(d.drop)} · ${e(d.current)} / ${e(d.required)} ${t('min')}</p>`).join('')}${row.auth_error?`<p class="error-banner">${e(t('net_'+row.auth_error))}</p>`:''}<div class="account-controls"><button class="secondary" data-account-select="${e(row.id)}" ${selected||busy||selecting?'disabled':''}>${t('chooseAccount')}</button><button class="primary" data-account-action="${row.running?'stop':row.authenticated?'start':'auth'}" data-account-id="${e(row.id)}" ${disabled}>${icon(row.running?'stop':row.authenticated?'play':'link')}${t(row.running?'stop':row.authenticated?'start':'connect')}</button>${row.authenticated?`<button class="text-link" data-account-action="logout" data-account-id="${e(row.id)}" ${disabled}>${t('disconnectAccount')}</button>`:''}</div><label class="account-startup"><input type="checkbox" data-account-startup="${e(row.id)}" ${row.auto_farm?'checked':''} ${disabled}>${t('accountStartup')}</label></article>`;
+  return `<article class="account-card ${selected?'selected':''} ${accountSelection.has(row.id)?'marked':''}" data-account-row="${e(row.id)}" tabindex="0" aria-label="${e(accountName(row))}"><div class="account-card-head"><div class="reward-icon">${icon('account')}</div><div class="row-main"><h2>${e(accountName(row))}</h2><p class="row-sub">${selected?t('selectedAccount'):t('chooseAccount')}${row.pid?' · PID '+e(row.pid):''}</p></div><span class="status ${row.running?'running':'idle'}">${renewing?t('renewing'):t(row.running?'running':'stopped')}</span>${selecting?`<input type="checkbox" class="account-check" aria-label="${e(accountName(row))}" ${accountSelection.has(row.id)?'checked':''} ${busy?'disabled':''}>`:''}</div><p class="hint">${e([row.game,row.channel].filter(v=>v&&v!=='—').join(' · ')||t(row.authenticated?'ready':'notConnected'))}</p>${row.running?`<p class="positive">${t('points')}: ${e(row.points||'—')}</p>`:''}${(row.drops||[]).map(d=>`<p class="row-sub">${e(d.drop)} · ${e(d.current)} / ${e(d.required)} ${t('min')}</p>`).join('')}${row.auth_error?`<p class="error-banner">${e(t('net_'+row.auth_error))}</p>`:''}<div class="account-controls"><button class="secondary" data-account-select="${e(row.id)}" ${selected||busy||selecting?'disabled':''}>${t('chooseAccount')}</button><button class="primary" data-account-action="${row.running?'stop':row.authenticated?'start':'auth'}" data-account-id="${e(row.id)}" ${disabled}>${icon(row.running?'stop':row.authenticated?'play':'link')}${t(row.running?'stop':row.authenticated?'start':'connect')}</button>${row.authenticated?`<button class="text-link" data-account-action="logout" data-account-id="${e(row.id)}" ${disabled}>${t('disconnectAccount')}</button>`:''}</div><label class="account-startup"><input type="checkbox" data-account-startup="${e(row.id)}" ${row.auto_farm?'checked':''} ${disabled}>${t('accountStartup')}</label></article>`;
  }).join('')}</div><p class="hint">${t('parallelHint')}</p>`;
 }
 render=function(animate=false){
@@ -168,6 +168,8 @@ if(model)render();
 
 Object.assign(text.uk,{performance:'Продуктивність',lowResource:'Мінімальне навантаження',lowResourceHint:'Менше фонових перевірок, оновлення інтерфейсу раз на 15 секунд, спрощені анімації та нижчий пріоритет процесів фарму. У треї екран не оновлюється. Перегляд дропів залишається активним раз на 20 секунд. Прогрес може з’являтися із затримкою; сам цей режим не дозволяє ПК заснути.'});
 Object.assign(text.en,{performance:'Performance',lowResource:'Minimal resource use',lowResourceHint:'Fewer background checks, interface updates every 15 seconds, reduced animations and lower farming process priority. No screen updates in the tray. Drop playback stays active every 20 seconds. Progress may appear later; this mode alone does not allow the PC to sleep.'});
+Object.assign(text.uk,{backgroundFarm:'Фарм без інтерфейсу',backgroundFarmHint:'Працює без вікна, журналу та історії нагород. Якщо ввімкнено автозапуск Windows, NYXOR стартує у фоні. Відкрий ярлик на робочому столі для керування.',startBackground:'Перейти у фоновий режим',disableBackground:'Вимкнути фоновий режим'});
+Object.assign(text.en,{backgroundFarm:'Farm without the interface',backgroundFarmHint:'Farms without a window, activity log or reward history. With Windows startup enabled, NYXOR starts in the background. Open the desktop shortcut to manage it.',startBackground:'Switch to background mode',disableBackground:'Disable background mode'});
 const performanceRender=render;
 render=function(animate=false){
  window.NyxorDropdowns.close();performanceRender(animate);if(!model)return;
@@ -175,10 +177,20 @@ render=function(animate=false){
  if(route==='settings'){
   const left=document.querySelector('.settings-layout>section');
   left?.insertAdjacentHTML('beforeend',`<div class="section-head"><h2>${t('performance')}</h2></div><div class="list-card"><div class="list-row"><span class="settings-label" id="label-low-resource">${t('lowResource')}</span><button class="switch" role="switch" aria-labelledby="label-low-resource" aria-checked="${model.settings.low_resource===true}" data-low-resource ${busy?'disabled':''}></button></div><p class="performance-hint">${t('lowResourceHint')}</p></div>`);
+  left?.lastElementChild?.insertAdjacentHTML('beforeend',`<div class="list-row"><span class="settings-label">${t('backgroundFarm')}</span><button class="secondary" data-background-farm ${busy||demo?'disabled':''}>${t('startBackground')}</button></div><p class="performance-hint">${t('backgroundFarmHint')}</p>
+   ${model.settings.background_mode?`<div class="list-row"><button class="text-link" data-disable-background ${busy?'disabled':''}>${t('disableBackground')}</button></div>`:''}`);
  }
  window.NyxorDropdowns.enhance();
 };
 document.addEventListener('click',event=>{if(event.target.closest('[data-low-resource]'))update('settings',{values:{low_resource:!model.settings.low_resource}});});
+document.addEventListener('click',async event=>{
+ if(event.target.closest('[data-disable-background]'))return update('background_disable',{});
+ if(!event.target.closest('[data-background-farm]')||busy)return;
+ busy=true;
+ render();
+ try{await call('background_start');}
+ catch(error){busy=false;render();toast(error.message);}
+});
 const performanceRefresh=refresh;let lastVisibleRefresh=0;
 refresh=async function(force=false){
  if(!force&&(document.hidden||window.NyxorDropdowns.isOpen()||model?.settings?.low_resource&&Date.now()-lastVisibleRefresh<15000))return;

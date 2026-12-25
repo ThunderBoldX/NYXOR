@@ -19,7 +19,7 @@ class Accounts{
    // Preserve the original engine and Chrome paths; new profiles never share them.
    const root=id==='default'?this.root:path.join(this.root,'accounts',id);
    const slot={id,record,root,data:null};
-   const raw=this.factory(root);slot.raw=raw.engine;
+   const raw=this.factory(root,record);slot.raw=raw.engine;
    slot.engine={request:async payload=>{const result=await raw.engine.request(payload);if(result.ok&&result.data?.settings)this.observe(slot,result.data);return result;},stop:()=>raw.engine.stop(),get child(){return raw.engine.child;}};
    slot.login=raw.createLogin(slot.engine);this.slots.set(id,slot);
   }
@@ -39,9 +39,11 @@ class Accounts{
   await this.get().engine.request({action:'snapshot'});
  }
  summaries(){return this.index.profiles.map(record=>{
-  const data=this.slots.get(record.id)?.data,identity=data?.authenticated===false?{}:record.identity||{};
+  const slot=this.slots.get(record.id);
+  const data=slot?.data,identity=data?.authenticated===false?{}:record.identity||{};
   return {id:record.id,account:data?.account||data?.state?.account||identity.account||'',authenticated:data?.authenticated??identity.authenticated??false,
-   running:data?.running===true,auto_farm:record.auto_farm===true,auth_status:data?.auth?.status||'idle',auth_error:data?.auth?.error_code||'',
+   running:data?.running===true,pid:slot&&!slot.raw.dead?slot.engine.child?.pid:null,
+   auto_farm:record.auto_farm===true,auth_status:data?.auth?.status||'idle',auth_error:data?.auth?.error_code||'',
    game:data?.state?.game||'',channel:data?.state?.channel||'',mode:data?.state?.mode||'',points:data?.state?.points||'—',
    drops:(data?.state?.active_drops||[]).map(d=>({drop:d.drop,current:d.current,required:d.required})),error:data?.error||''};
  });}

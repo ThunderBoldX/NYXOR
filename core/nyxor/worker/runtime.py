@@ -14,6 +14,7 @@ from nyxor.localization import localize_runtime_message, plural, tr
 
 
 from nyxor.paths import (
+    BACKGROUND_MODE,
     DATA_DIR,
     EVENTS_PATH,
     HISTORY_PATH,
@@ -107,7 +108,9 @@ def load_stats() -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def update_stats(**changes: int) -> dict[str, Any]:
+def update_stats(**changes: int) -> dict[str, Any] | None:
+    if BACKGROUND_MODE:
+        return
     stats = load_stats()
 
     for key, amount in changes.items():
@@ -157,6 +160,8 @@ def append_jsonl(path: Path, item: dict[str, Any]) -> None:
 
 
 def add_event(event_type: str, message: str, **extra: Any) -> None:
+    if BACKGROUND_MODE:
+        return
     item = {
         "timestamp": datetime.now().astimezone().isoformat(timespec="seconds"),
         "type": event_type,
@@ -219,7 +224,10 @@ def configure_event_logging() -> None:
         logger.addHandler(_EventLogHandler())
 
 
-configure_event_logging()
+if BACKGROUND_MODE:
+    logging.disable(logging.CRITICAL)
+else:
+    configure_event_logging()
 
 
 def telemetry_payload(state: dict[str, Any]) -> dict[str, Any]:
@@ -243,6 +251,9 @@ def write_state(
 ) -> None:
     global _last_state
 
+    if BACKGROUND_MODE:
+        return
+
     if state is not None:
         _last_state = dict(state)
 
@@ -262,6 +273,8 @@ def write_state(
 
 
 def patched_render_status(state: dict[str, Any]):
+    if BACKGROUND_MODE:
+        return None
     global _last_game, _last_channel
     global _last_message, _last_success_at, _packet_history
 

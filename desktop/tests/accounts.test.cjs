@@ -15,6 +15,25 @@ function fixture(){
 }
 const execute=(slot,p)=>slot.engine.request(p);
 
+test('Task Manager labels identify saved logins and account cards map to distinct live PIDs',async()=>{
+ const {accountLabel}=require('../background.cjs');
+ const f=fixture();
+ try{
+  await f.manager.initialize();
+  await f.manager.route({action:'account_add'},execute);
+  for(const [i,slot] of f.made.entries()){
+   Object.assign(slot.state,{authenticated:true,account:'channel_'+i,running:true});
+  }
+  const view=await f.manager.snapshot();
+  assert.deepEqual(view.accounts.map(row=>[row.account,row.pid]),[['channel_0',1],['channel_1',2]]);
+  assert.deepEqual(f.manager.index.profiles.map(accountLabel),[['--account=@channel_0'],['--account=@channel_1']]);
+  assert.deepEqual(accountLabel({identity:{authenticated:false,account:'old'}}),[]);
+  assert.deepEqual(accountLabel({identity:{authenticated:true,account:'bad --flag'}}),[]);
+  f.made[1].engine.dead=true;
+  assert.equal((await f.manager.snapshot()).accounts[1].pid,null);
+ }finally{f.cleanup();}
+});
+
 test('Temporary session renewal failure preserves farming; revoked access pauses only that profile',async()=>{
  const f=fixture();try{
   await f.manager.initialize();const slot=f.manager.get(),errors=[];

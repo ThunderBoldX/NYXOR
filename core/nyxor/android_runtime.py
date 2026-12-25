@@ -185,6 +185,23 @@ async def stop() -> None:
     _miner = None
 
 
+def is_farming() -> bool:
+    return _miner is not None and not _miner.done()
+
+
+def start_farming() -> None:
+    global _miner, _error
+    from constants import COOKIES_PATH
+    from nyxor.storage import load_queue, load_streamers, load_settings
+    if not COOKIES_PATH.exists():
+        raise ValueError("Спочатку підключи Twitch у налаштуваннях")
+    if not load_queue() and not load_streamers() and not load_settings().get("points_games"):
+        raise ValueError("Додай гру або стрімера")
+    if not is_farming():
+        _error = ""
+        _miner = asyncio.create_task(mine())
+
+
 async def authenticate() -> None:
     global _auth, _account
     import aiohttp
@@ -264,13 +281,7 @@ async def dispatch(data: dict):
         from nyxor.network import check_connection
         return await check_connection()
     if action == "start":
-        if not COOKIES_PATH.exists():
-            raise ValueError("Спочатку підключи Twitch у налаштуваннях")
-        if not load_queue() and not load_streamers() and not load_settings().get("points_games"):
-            raise ValueError("Додай гру або стрімера")
-        if _miner is None or _miner.done():
-            _error = ""
-            _miner = asyncio.create_task(mine())
+        start_farming()
     elif action == "stop":
         await stop()
     elif action == "auth":

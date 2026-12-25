@@ -2,7 +2,7 @@
 
 [Project](../README.md) · [Українська](README_UK.md)
 
-The same moon, colors, cards, animations and farming engine as Android, adapted to a desktop window with a sidebar. This is the **2.4.5 for Windows**, for **Windows 10/11 x64**. Other desktop operating systems are not packaged or tested.
+The same moon, colors, cards, animations and farming engine as Android, adapted to a desktop window with a sidebar. This is the **2.4.8 for Windows**, for **Windows 10/11 x64**. Other desktop operating systems are not packaged or tested.
 
 ![Windows overview, sample data](../docs/screenshots/windows/en/overview.png)
 
@@ -35,12 +35,12 @@ Current Drops and claimed rewards display the benefit images returned by Twitch,
 
 ## Install and use
 
-1. Run `NYXOR-Windows-2.4.5.exe`, approve the Windows administrator prompt and choose your installation directory. Python and Node.js are bundled. **Google Chrome must be installed for Twitch login.**
+1. Run `NYXOR-Windows-2.4.8.exe`, approve the Windows administrator prompt and choose your installation directory. Python and Node.js are bundled. **Google Chrome must be installed for Twitch login.**
 2. Open NYXOR from Start or the desktop shortcut. In **Settings → Connect Twitch**, sign in on Twitch in the separate Chrome window. NYXOR verifies the account and protected Drops catalog before saving the session. Enter your password only on Twitch's website.
 3. Add Drops categories in **Games**, channels in **Streamers**, or categories in **Points → Games for points**. Press **Start farming** on Overview.
 4. Closing the window hides it in the system tray. Minimizing also hides it in the tray. Single-click the moon to reopen it; right-click for start, stop and quit.
 
-[Download the 2.4.5 installer](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.5). The installer is unsigned; Windows may display an unknown-publisher confirmation.
+[Download the 2.4.8 installer](https://github.com/ThunderBoldX/NYXOR/releases/tag/v2.4.8). The installer is unsigned; Windows may display an unknown-publisher confirmation.
 
 **2.4.2 setup:** the installer requests administrator permission at launch and installs for all users. It checks selected and previous installation folders before updating, including older per-user installations under Program Files. The app itself runs without administrator privileges. Existing account data remains in its separate user directory.
 
@@ -105,7 +105,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File desktop/tests/installer-path
 
 After packaging, set `NYXOR_NSIS_COMPILER` to the downloaded `makensis.exe` and run `node desktop/tests/installer-integration.cjs` on Windows. It checks graceful update shutdown and runs the compiled NSIS process-check macro against temporary orphan/unrelated processes in `.local/installer-tests/`; no application installation, registry or shortcut changes are made.
 
-To check the frozen engine too, set `NYXOR_TEST_ENGINE` to the absolute path of `desktop/engine/nyxor-engine/nyxor-engine.exe` and rerun `test_desktop_backend.py`. The tests use temporary data without Twitch credentials.
+To check the frozen engine too, set `NYXOR_TEST_ENGINE` to the absolute path of `desktop/engine/NYXOR/NYXOR.exe` and rerun `test_desktop_backend.py`. The tests use temporary data without Twitch credentials.
 
 Run `python desktop/tests/frozen-playback.py` with the build environment's Python to exercise playback, confirmed progress, channel selection and saved-login validation directly from the built engine's PYZ archive. Core imports cannot fall back to source files.
 

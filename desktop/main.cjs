@@ -8,12 +8,15 @@ const {createRenewal}=require('./session-renewal.cjs');
 const {Accounts}=require('./accounts.cjs');
 const updater=require('./updater.cjs').createUpdater({app,net,shell});
 const {displayBounds,shouldStartFarming}=require('./window-options.cjs');
+const {readPlan,clearPlan,savePlan,writePlan,engineRoot,launchBackground,syncStartShortcut,accountLabel}=require('./background.cjs');
 const smokeArg=process.argv.find(arg=>arg.startsWith('--smoke-dir='));
 const smokeDir=smokeArg?path.resolve(smokeArg.slice('--smoke-dir='.length)):null;
 if(smokeDir){fs.mkdirSync(smokeDir,{recursive:true});app.setPath('userData',path.join(smokeDir,'user-data'));}
 protocol.registerSchemesAsPrivileged([{scheme:'nyxor',privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
 let window,tray,engine,login,accounts,deviceLink,quitting=false,powerId,refreshTimer,lastSnapshot,lastTrayKey,lastSnapshotAt=0,bootGeneration=0;
+let backgroundPlan;
 const ui=path.join(__dirname,'generated/ui');
+const workerExe=path.join(process.resourcesPath,'engine/NYXOR.exe');
 function show(){if(!window.isVisible())window.maximize();if(window.isMinimized())window.restore();window.show();window.focus();}
 function syncStatus(data){
  if(!data?.settings)return;
@@ -58,7 +61,17 @@ function startup(enabled){
 async function request(data){
  const result=await accounts.route(data,requestFor);
  const active=accounts.index.active?accounts.get():null;engine=active?.engine;login=active?.login;
- if(result.ok&&result.data?.settings)syncStatus(result.data);
+ if(result.ok&&result.data?.settings){
+  if(backgroundPlan&&['start','stop','restart','logout','account_delete'].includes(data.action)){
+   const id=data.account_id||result.data.active_account_id;
+   const profiles=new Set(backgroundPlan.profiles);
+   if(['start','restart'].includes(data.action)&&id)profiles.add(id);
+   else for(const removed of data.ids||[id])profiles.delete(removed);
+   backgroundPlan=writePlan(app.getPath('userData'),{...backgroundPlan,profiles:[...profiles]});
+  }
+  result.data.settings.background_mode=Boolean(backgroundPlan);
+  syncStatus(result.data);
+ }
  return result;
 }
 async function requestFor(slot,data){
@@ -142,6 +155,8 @@ async function smoke(){
   const legacy=await request({action:'snapshot'});if(legacy.data.queue[0]!=='Rust'||legacy.data.accounts.length!==2)throw new Error('Account isolation failed');
   await window.webContents.executeJavaScript("refresh(true).then(()=>navigate('accounts'))");
   if(await window.webContents.executeJavaScript("document.querySelectorAll('.account-card').length")!==2)throw new Error('Account cards missing');
+  const cards=await window.webContents.executeJavaScript("Array.from(document.querySelectorAll('.account-card'),card=>card.innerText)");
+  if(!cards.every((card,i)=>card.includes('PID '+accounts.get(legacy.data.accounts[i].id).engine.child.pid)))throw new Error('Account card PID mismatch');
   fs.writeFileSync(path.join(smokeDir,'accounts.png'),(await window.webContents.capturePage()).toPNG());
   await request({action:'queue',items:[]});
   if(process.argv.includes('--smoke-catalog')){
@@ -156,6 +171,7 @@ async function smoke(){
    await request({action:'queue',items:[]});await request({action:'points_games',items:[]});
   }
   await window.webContents.executeJavaScript("refresh(true).then(()=>navigate('settings'))");
+  if(!await window.webContents.executeJavaScript("Boolean(document.querySelector('[data-background-farm]'))"))throw new Error('Background mode control is missing');
   const updateGap=await window.webContents.executeJavaScript(`(()=>{
    const button=document.querySelector('#nyxor-check-updates');
    const devices=document.querySelector('#nyxor-devices');
@@ -217,29 +233,103 @@ async function smoke(){
  }catch(error){fs.writeFileSync(path.join(smokeDir,'result.json'),JSON.stringify({ok:false,error:error.stack,errors},null,2));process.exitCode=1;}
  finally{app.quit();}
 }
-if(!app.requestSingleInstanceLock())app.quit();
+async function renewBackground(root,generation,id){
+ const plan=readPlan(root);
+ if(!plan||plan.suspended||plan.generation!==generation||!plan.profiles.includes(id))return app.exit(1);
+ const profile=engineRoot(root,id);
+ const previous=JSON.parse(fs.readFileSync(path.join(profile,'browser-session.json'),'utf8'));
+ const temporaryProfile=path.join(profile,'renewal-user-data');
+ fs.mkdirSync(temporaryProfile,{recursive:true});
+ app.setPath('userData',temporaryProfile);
+ app.on('window-all-closed',()=>{});
+ await app.whenReady();
+ const renewal=createRenewal(profile,{BrowserWindow,session});
+ const fresh=await renewal.renew(previous);
+ process.stdout.write(JSON.stringify(fresh),()=>app.exit(0));
+}
+const renewIndex=process.argv.indexOf('--background-renew');
+if(renewIndex!==-1){
+ renewBackground(...process.argv.slice(renewIndex+1)).catch(()=>app.exit(1));
+}
+else if(!app.requestSingleInstanceLock())app.quit();
 else{
  app.on('second-instance',(_event,args)=>{if(args.includes('--quit-for-update'))app.quit();else if(window)show();});
  if(process.argv.includes('--quit-for-update'))app.quit();
  else{
  app.whenReady().then(async()=>{
+  const root=app.getPath('userData');
+  const boot=process.argv.includes('--autostart');
+  const plan=readPlan(root);
+  accounts=new Accounts(root,(profileRoot,record)=>({
+   engine:app.isPackaged?new Engine(workerExe,[...accountLabel(record),path.join(profileRoot,'engine')],{env:{...process.env,PYTHONUTF8:'1'}})
+    :new Engine(process.env.NYXOR_PYTHON||'python',[path.join(__dirname,'backend.py'),path.join(profileRoot,'engine')],{env:{...process.env,PYTHONUTF8:'1'}}),
+   createLogin:engine=>new TwitchLogin(profileRoot,engine,createRenewal(profileRoot,{BrowserWindow,session}))
+  }));
+  if(boot&&plan&&app.isPackaged){
+   const activePlan=plan.suspended?savePlan(root,plan.profiles):plan;
+   await launchBackground(root,activePlan,workerExe,process.execPath,accounts.index.profiles);
+   return app.exit(0);
+  }
+  if(plan)backgroundPlan=writePlan(root,{...plan,suspended:true});
+  const startShortcut=visible=>syncStartShortcut(app.getPath('appData'),process.execPath,shell,visible);
+  if(app.isPackaged&&!smokeDir){
+   try{startShortcut(true);}catch{/* The desktop shortcut still opens NYXOR. */}
+  }
   protocol.handle('nyxor',incoming=>{
    const url=new URL(incoming.url),name=decodeURIComponent(url.pathname).replace(/^\//,'');
    if(url.host!=='app'||!['index.html','style.css','app.js','desktop.css','desktop-ui.js','dropdowns.js','release.js','release-ui.js','device-ui.js'].includes(name))return new Response('',{status:404});
    return net.fetch(pathToFileURL(path.join(ui,name)).href);
   });
-  accounts=new Accounts(app.getPath('userData'),root=>({
-   engine:app.isPackaged?new Engine(path.join(process.resourcesPath,'engine/nyxor-engine.exe'),[path.join(root,'engine')],{env:{...process.env,PYTHONUTF8:'1'}})
-    :new Engine(process.env.NYXOR_PYTHON||'python',[path.join(__dirname,'backend.py'),path.join(root,'engine')],{env:{...process.env,PYTHONUTF8:'1'}}),
-   createLogin:engine=>new TwitchLogin(root,engine,createRenewal(root,{BrowserWindow,session}))
-  }));
   await accounts.initialize();engine=accounts.index.active?accounts.get().engine:null;login=accounts.index.active?accounts.get().login:null;
+  const resumeFailed=await Promise.all((backgroundPlan?.profiles||[]).map(async id=>{
+   if(!accounts.index.profiles.some(row=>row.id===id))return false;
+   try{
+    const result=await accounts.route({action:'start',account_id:id},requestFor);
+    return !result.ok;
+   }catch{return true;}
+  }));
   deviceLink=require('./device-link.cjs').createDeviceLink(app.getPath('userData'),()=>lastSnapshot);
   if(!smokeDir)await deviceLink.restore();
+  let switchingBackground=false;
+  async function enterBackground(allowSelected){
+   if(!app.isPackaged||smokeDir)throw new Error('Background mode requires the installed Windows app');
+   if(switchingBackground)return;
+   switchingBackground=true;
+   const previousPlan=backgroundPlan;
+   try{
+    const state=await accounts.snapshot();
+    const eligible=state.authenticated&&Boolean(state.queue?.length||state.streamers?.length||state.points_games?.length);
+    const profiles=state.accounts.filter(row=>row.running).map(row=>row.id);
+    if(allowSelected&&!profiles.length&&eligible)profiles.push(state.active_account_id);
+    if(allowSelected&&!profiles.length&&!previousPlan)throw new Error(state.settings.language==='uk'
+     ?'Підключи Twitch і додай гру або стрімера.'
+     :'Connect Twitch and add a game or streamer first.');
+    bootGeneration++;
+    const nextPlan=savePlan(root,profiles);
+    startShortcut(false);
+    await launchBackground(root,nextPlan,workerExe,process.execPath,accounts.index.profiles);
+    setImmediate(()=>app.quit());
+   }catch(error){
+    if(previousPlan)writePlan(root,previousPlan);else clearPlan(root);
+    startShortcut(true);
+    switchingBackground=false;
+    throw error;
+   }
+  }
   ipcMain.handle('nyxor:request',async(event,payload)=>{
    try{
     if(event.sender!==window.webContents||event.senderFrame!==window.webContents.mainFrame||!event.senderFrame.url.startsWith('nyxor://app/index.html'))throw new Error('Untrusted request');
     const data=validate(payload);
+    if(switchingBackground)throw new Error('NYXOR is switching to background mode');
+    if(data.action==='background_start'){
+     await enterBackground(true);
+     return {ok:true,data:{}};
+    }
+    if(data.action==='background_disable'){
+     clearPlan(root);
+     backgroundPlan=null;
+     return request({action:'snapshot'});
+    }
     if(['device_status','device_offer','device_unlink'].includes(data.action))
      return {ok:true,data:await deviceLink.handle(data)};
     if(data.action==='update_check')return {ok:true,data:{update:await updater.check()}};
@@ -258,13 +348,19 @@ else{
   Menu.setApplicationMenu(null);
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   window.webContents.on('will-navigate',(event,url)=>{if(!url.startsWith('nyxor://app/index.html'))event.preventDefault();});
-  window.on('close',event=>{if(!quitting){event.preventDefault();window.hide();}});
+  window.on('close',event=>{
+   if(quitting)return;
+   event.preventDefault();
+   if(!backgroundPlan){window.hide();return;}
+   void enterBackground(false).catch(error=>{
+    void window.webContents.executeJavaScript(`toast(${JSON.stringify(error.message)})`).catch(()=>{});
+   });
+  });
   window.on('minimize',()=>{if(!quitting)window.hide();});
   tray=new Tray(nativeImage.createFromPath(path.join(__dirname,'assets/tray.png')));tray.on('click',show);
   syncStatus({running:false,settings:{language:'uk'}});
   await window.loadURL('nyxor://app/index.html');
   const initial=await request({action:'snapshot'}).catch(()=>null);
-  const boot=process.argv.includes('--autostart');
   async function startAtLogin() {
    const generation=bootGeneration;
    let retryIds;
@@ -283,6 +379,12 @@ else{
    try{startup(initial.data.settings.launch_on_boot===true);}catch{}
   }
   if(boot&&!smokeDir)void startAtLogin().catch(()=>{if(!quitting)show();});
+  if(resumeFailed.some(Boolean)){
+   const message=initial?.data?.settings?.language==='uk'
+    ?'Не вдалося відновити фарм для деяких профілів. Перевір вхід Twitch і списки в «Акаунтах».'
+    :'Farming could not resume for some profiles. Check Twitch sign-in and lists in Accounts.';
+   await window.webContents.executeJavaScript(`toast(${JSON.stringify(message)})`).catch(()=>{});
+  }
   if(smokeDir&&process.argv.includes('--wait-for-update'))fs.writeFileSync(path.join(smokeDir,'ready.json'),JSON.stringify({pid:process.pid,engine:engine.child.pid}));
   else if(smokeDir)await smoke();
   else{

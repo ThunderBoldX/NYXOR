@@ -13,7 +13,7 @@ from PyInstaller.archive.readers import CArchiveReader
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / 'core'
-archive = CArchiveReader(str(ROOT / 'desktop/engine/nyxor-engine/nyxor-engine.exe'))
+archive = CArchiveReader(str(ROOT / 'desktop/engine/NYXOR/NYXOR.exe'))
 pyz = archive.open_embedded_archive('PYZ.pyz')
 sources = {}
 for file in CORE.rglob('*.py'):

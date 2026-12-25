@@ -34,6 +34,20 @@ class HistoryUpdates(unittest.IsolatedAsyncioTestCase):
         await nyxor_core.claim_ready_drops(None, {}, '1', [campaign], {})
         self.assertEqual(drop_history.read_claims('1')[0]['benefits'], benefits(drop))
 
+    async def test_background_claims_a_drop_without_local_history(self):
+        drop = dict(id='d', name='Reward', requiredMinutesWatched=10, self={'currentMinutesWatched': 10})
+        campaign = dict(id='c', game={'name': 'Rust'}, timeBasedDrops=[drop])
+        claim = AsyncMock(return_value=(True, 'ELIGIBLE_FOR_ALL'))
+        with patch.object(nyxor_core, 'BACKGROUND_MODE', True), patch.object(nyxor_core, 'claim_one', claim):
+            await nyxor_core.claim_ready_drops(None, {}, '1', [campaign], {})
+            drop['self']['isClaimed'] = True
+            await nyxor_core.claim_ready_drops(None, {}, '1', [campaign], {})
+        claim.assert_awaited_once()
+        watched = channel_history.ChannelHistory(channel_history.history_path('1'), enabled=False)
+        watched.begin({'login': 'channel'}, 100)
+        watched.observe('channel', 110)
+        self.assertEqual(list(self.root.iterdir()), [])
+
     async def test_old_claims_gain_artwork_without_counting_untracked_inventory(self):
         drop_history.record_claim('1', 'c', 'd', 'Rust', 'Reward')
         drop = dict(id='d', name='Reward', requiredMinutesWatched=10, self={'isClaimed': True},
